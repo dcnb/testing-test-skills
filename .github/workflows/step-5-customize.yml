@@ -1,0 +1,52 @@
+name: Step 5 - Customize Your Site
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'pages/about.md'
+      - 'pages/index.md'
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  check_step_completion:
+    name: Check Step 5 Completion
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Check if pages were modified
+        run: |
+          # Check if about.md or index.md was modified
+          if git diff --name-only HEAD~1 HEAD | grep -q 'pages/\(about\|index\)\.md'; then
+            echo "Step 5 completed - pages were customized"
+            echo "STEP_COMPLETED=true" >> $GITHUB_ENV
+          fi
+
+      - name: Update to Step 6
+        if: env.STEP_COMPLETED == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Update README to point to step 6
+          sed -i 's/5-customize-your-site.md/6-publish-to-github-pages.md/' README.md
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add README.md
+          git commit -m "Update to Step 6"
+          git push
+
+          # Find and close Step 5 issue, open Step 6
+          STEP5_ISSUE=$(gh issue list --label "course-step" --state open --search "Step 5" --json number -q '.[0].number')
+          if [ ! -z "$STEP5_ISSUE" ]; then
+            gh issue close $STEP5_ISSUE
+          fi
+          gh issue create --title "Step 6: Publish to GitHub Pages" --body "$(cat .github/steps/6-publish-to-github-pages.md)" --label "course-step"

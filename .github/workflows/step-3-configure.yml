@@ -1,0 +1,54 @@
+name: Step 3 - Configure Your Site
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '_config.yml'
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  check_step_completion:
+    name: Check Step 3 Completion
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Check if _config.yml was modified
+        run: |
+          # Check if _config.yml was modified and metadata field set to psychiana
+          if git diff --name-only HEAD~1 HEAD | grep -q '_config.yml'; then
+            # Verify that metadata field has been changed to psychiana
+            if grep -q "metadata: psychiana" _config.yml; then
+              echo "Step 3 completed - _config.yml configured for Psychiana collection"
+              echo "STEP_COMPLETED=true" >> $GITHUB_ENV
+            fi
+          fi
+
+      - name: Update to Step 4
+        if: env.STEP_COMPLETED == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Update README to point to step 4
+          sed -i 's/3-configure-your-site.md/4-preview-your-collection.md/' README.md
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add README.md
+          git commit -m "Update to Step 4"
+          git push
+
+          # Find and close Step 3 issue, open Step 4
+          STEP3_ISSUE=$(gh issue list --label "course-step" --state open --search "Step 3" --json number -q '.[0].number')
+          if [ ! -z "$STEP3_ISSUE" ]; then
+            gh issue close $STEP3_ISSUE
+          fi
+          gh issue create --title "Step 4: Preview Your Collection" --body "$(cat .github/steps/4-preview-your-collection.md)" --label "course-step"

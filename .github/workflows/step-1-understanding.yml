@@ -1,0 +1,53 @@
+name: Step 1 - Understanding CollectionBuilder
+
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  check_step_completion:
+    name: Check Step 1 Completion
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check if user commented on issue
+        if: github.event_name == 'issue_comment'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+        run: |
+          # Check if this is the Step 1 issue and user has commented
+          ISSUE_TITLE=$(gh issue view $ISSUE_NUMBER --json title -q .title)
+          if [[ "$ISSUE_TITLE" == *"Step 1"* ]] && [[ ! -z "$COMMENT_BODY" ]]; then
+            echo "Step 1 completed - user commented on the issue"
+            echo "STEP_COMPLETED=true" >> $GITHUB_ENV
+          fi
+
+      - name: Update to Step 2
+        if: env.STEP_COMPLETED == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Update README to point to step 2
+          sed -i 's/1-understanding-collectionbuilder.md/2-add-your-metadata.md/' README.md
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add README.md
+          git commit -m "Update to Step 2"
+          git push
+
+          # Close current issue and open Step 2 issue
+          gh issue close ${{ github.event.issue.number }}
+          gh issue create --title "Step 2: Add Your Metadata" --body "$(cat .github/steps/2-add-your-metadata.md)" --label "course-step"

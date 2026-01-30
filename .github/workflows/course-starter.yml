@@ -1,0 +1,40 @@
+name: Course Starter
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  start_course:
+    name: Start Course
+    runs-on: ubuntu-latest
+    # Only run if README contains the course starter text
+    if: contains(github.event.head_commit.message, 'Initial course setup') || github.event_name == 'workflow_dispatch'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create first issue
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Check if Step 1 issue already exists
+          EXISTING_ISSUE=$(gh issue list --label "course-step" --search "Step 1" --json number -q '.[0].number')
+
+          if [ -z "$EXISTING_ISSUE" ]; then
+            # Create the first issue to start the course
+            gh issue create \
+              --title "Step 1: Understanding CollectionBuilder" \
+              --body "$(cat .github/steps/1-understanding-collectionbuilder.md)" \
+              --label "course-step"
+            echo "Course started! First issue created."
+          else
+            echo "Course already started - Step 1 issue exists."
+          fi

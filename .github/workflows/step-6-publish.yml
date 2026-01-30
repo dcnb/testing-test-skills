@@ -1,0 +1,53 @@
+name: Step 6 - Publish to GitHub Pages
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  check_step_completion:
+    name: Check Step 6 Completion
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check if user shared their published site
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+        run: |
+          # Check if this is the Step 6 issue and comment contains a URL
+          ISSUE_TITLE=$(gh issue view $ISSUE_NUMBER --json title -q .title)
+          if [[ "$ISSUE_TITLE" == *"Step 6"* ]] && [[ "$COMMENT_BODY" == *"github.io"* ]]; then
+            echo "Step 6 completed - user shared published site"
+            echo "STEP_COMPLETED=true" >> $GITHUB_ENV
+          fi
+
+      - name: Complete the course
+        if: env.STEP_COMPLETED == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Update README to completion status
+          sed -i 's/6-publish-to-github-pages.md/completed.md/' README.md
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add README.md
+          git commit -m "Course completed!"
+          git push
+
+          # Add completion comment to the issue
+          gh issue comment ${{ github.event.issue.number }} --body "🎉 **Congratulations!** You've completed the CollectionBuilder Skills course! Your digital collection is now live on the web. Well done!
+
+          Feel free to continue customizing your collection and exploring the [CollectionBuilder documentation](https://collectionbuilder.github.io/cb-docs/).
+
+          Don't forget to share your collection with the community in the [CollectionBuilder discussions](https://github.com/CollectionBuilder/collectionbuilder.github.io/discussions)!"
+
+          gh issue close ${{ github.event.issue.number }}
