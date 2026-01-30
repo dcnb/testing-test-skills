@@ -4,7 +4,7 @@
 
 Welcome! This interactive course will teach you how to create a digital collection website using **CollectionBuilder**—a framework that transforms metadata into beautiful, searchable websites with maps, timelines, and visualizations.
 
-**No software installation required!** You'll work entirely in your browser using GitHub Codespaces.
+**No software installation required!** You'll work entirely in your browser using GitHub Codespaces. 
 
 ## 🎯 What You'll Learn
 
